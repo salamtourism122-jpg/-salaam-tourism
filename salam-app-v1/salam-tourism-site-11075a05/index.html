@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سلام للسياحة مصر — راحة بالك هدفنا</title>
+<meta name="description" content="سلام للسياحة مصر: تنقلات داخل وخارج القاهرة، سائق خاص ومرشد، سيارات حديثة، حجز فنادق وشقق وفيلات، ورحلات عائلية وجماعية. للحجز والاستفسار 011 2526 3770.">
+<meta property="og:title" content="سلام للسياحة مصر — راحة بالك هدفنا">
+<meta property="og:description" content="تنقلات داخل وخارج القاهرة. سائق خاص ومرشد، سيارات حديثة، وحجز مسبق ومرن في أي وقت.">
+<meta property="og:image" content="assets/img/hero.jpg">
+<meta name="theme-color" content="#0a0a0b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="سلام للسياحة">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preload" href="assets/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<script>if(location.search.indexOf("static")>-1){document.documentElement.classList.add("static");}</script>
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+/* ---------- زرار التثبيت في الناف بار ---------- */
+.nav-install{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:40px;padding:0 14px;border-radius:12px;
+  border:1px solid rgba(255,196,0,.45);background:rgba(255,196,0,.08);
+  color:#ffd84d;font-family:inherit;font-weight:800;font-size:13.5px;
+  cursor:pointer;flex-shrink:0;
+  transition:background .18s ease,border-color .18s ease,color .18s ease;
+}
+.nav-install:hover{background:rgba(255,196,0,.16);border-color:var(--yellow);color:#fff}
+.nav-install svg{display:block;flex-shrink:0}
+.nav-install[hidden]{display:none}
+.nav-install.is-ready{border-color:var(--yellow);color:#fff;background:rgba(255,196,0,.14)}
+.install-toast{
+  position:fixed;z-index:90;inset-inline:16px;bottom:24px;
+  max-width:440px;margin-inline:auto;
+  background:rgba(18,18,20,.98);border:1px solid rgba(255,196,0,.35);
+  border-radius:14px;padding:13px 16px;color:#fff;
+  font-size:13.5px;line-height:1.75;text-align:center;
+  box-shadow:0 18px 40px rgba(0,0,0,.6);
+  opacity:0;transform:translateY(10px);
+  transition:opacity .2s ease,transform .2s ease;
+}
+.install-toast.is-in{opacity:1;transform:none}
+.install-toast[hidden]{display:none}
+@media (max-width:760px){
+  .site-header .wrap{padding:0 16px}
+  .header-inner{gap:10px;height:64px;flex-wrap:nowrap}
+  .header-actions{gap:6px;margin-inline-start:4px}
+  .header-actions .btn-sm{padding:9px 11px;font-size:12.5px;white-space:nowrap}
+  .brand{gap:10px;min-width:0}
+  .brand-text{min-width:0;overflow:hidden}
+  .brand-line1{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand-line2{font-size:11px}
+  .brand-mark{width:40px;height:40px;font-size:22px}
+  .nav-toggle{width:38px;height:38px;border-radius:11px}
+  .nav-install{width:36px;height:36px;padding:0;border-radius:11px}
+  .nav-install .ni-label{display:none}
+  .install-toast{bottom:80px;inset-inline:12px}
+}
+@media (max-width:352px){
+  .brand-text{display:none}
+}
+@media (prefers-reduced-motion:reduce){.install-toast{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="site-header" id="top">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" data-link="home">
+      <span class="brand-mark" aria-hidden="true" data-bind="brand.mark">س</span>
+      <span class="brand-text">
+        <span class="brand-line1" data-bind="brand.line1">سلام للسياحة</span>
+        <span class="brand-line2" data-bind="brand.line2">مصر</span>
+      </span>
+    </a>
+
+    <nav class="nav" id="nav" aria-label="القائمة الرئيسية">
+      <a href="#services" data-bind="services.kicker">خدماتنا</a>
+      <a href="#destinations" data-bind="destinations.kicker">وجهاتنا</a>
+      <a href="#prices" data-bind="prices.kicker">الأسعار</a>
+      <a href="#stay" data-bind="stays.kicker">الإقامة</a>
+      <a href="#why" data-bind="why.kicker">ليه إحنا</a>
+      <a href="#contact" data-bind="contact_section.kicker">تواصل</a>
+    </nav>
+
+    <div class="header-actions">
+      <button class="nav-install" id="installNav" type="button" aria-label="تثبيت الموقع على الجهاز" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v8.6l2.3-2.3a1 1 0 0 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 1.4-1.4L11 12.6V4a1 1 0 0 1 1-1Zm-7 13a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Z"/></svg>
+        <span class="ni-label">تثبيت</span>
+      </button>
+      <button class="btn btn-yellow btn-sm" type="button" data-open="booking"><span data-bind="hero.cta2">احجز الآن</span></button>
+      <button class="nav-toggle" id="navToggle" aria-label="فتح القائمة" aria-expanded="false" aria-controls="nav">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="hero-media" aria-hidden="true"></div>
+    <div class="hero-veil" aria-hidden="true"></div>
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="stars" aria-hidden="true">★★★★★</span> <span data-bind="hero.badge">ثقة واحترافية في كل رحلة</span></span>
+        <h1><span data-bind="hero.title">راحة بالك</span> <span class="hl" data-bind="hero.highlight">هدفنا</span></h1>
+        <p class="hero-sub" data-bind="hero.subtitle">سواق خاص ومرشد، عربيات حديثة، وتنقلات داخل القاهرة وخارجها. احجز في أي وقت، وإحنا نرتّب الباقي.</p>
+        <div class="hero-cta">
+          <button class="btn btn-yellow" type="button" data-open="booking">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M7 2.5a1 1 0 0 1 1 1V4h8v-.5a1 1 0 1 1 2 0V4h1.5A2.5 2.5 0 0 1 22 6.5v13A2.5 2.5 0 0 1 19.5 22h-15A2.5 2.5 0 0 1 2 19.5v-13A2.5 2.5 0 0 1 4.5 4H6v-.5a1 1 0 0 1 1-1Zm13 8.5h-16v8.5a.5.5 0 0 0 .5.5h15a.5.5 0 0 0 .5-.5V11Zm-11 2h3v3H9v-3Z"/></svg>
+            <span data-bind="hero.cta3">احجز من الموقع</span>
+          </button>
+          <a class="btn btn-ghost" href="https://wa.me/201125263770" data-link="wa" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.74.46 3.44 1.32 4.94L2 22l5.35-1.4a9.85 9.85 0 0 0 4.69 1.19h.01c5.43 0 9.84-4.4 9.84-9.84C21.89 6.4 17.48 2 12.04 2Zm5.76 14.02c-.24.68-1.4 1.3-1.93 1.35-.5.05-1.12.07-1.8-.11-.42-.11-.95-.29-1.63-.58-2.87-1.24-4.74-4.13-4.88-4.32-.14-.19-1.16-1.54-1.16-2.94 0-1.4.73-2.09.99-2.38.26-.29.57-.36.76-.36.19 0 .38 0 .54.01.18.01.41-.07.64.49.24.58.81 1.99.88 2.13.07.14.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.29-.12.57.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.41.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.64-.14.26.1 1.66.78 1.94.92.29.14.48.21.55.33.07.12.07.68-.17 1.36Z"/></svg>
+            <span data-bind="hero.cta">احجز واتساب</span>
+          </a>
+          <a class="btn btn-ghost" href="tel:+201125263770" data-link="tel">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8c1.2 2.4 3.2 4.4 5.6 5.6l1.9-1.9c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V19c0 .6-.4 1-1 1C10.6 20 4 13.4 4 5.4c0-.6.4-1 1-1h3.1c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.2 1l-1.9 1.9Z"/></svg>
+            <span dir="ltr" data-bind="contact.phone_display">011 2526 3770</span>
+          </a>
+        </div>
+        <ul class="hero-points" id="heroPoints">
+          <li>سائق خاص ومرشد</li>
+          <li>سيارات حديثة</li>
+          <li>حجز مسبق ومرن</li>
+        </ul>
+      </div>
+    </div>
+    <a class="hero-scroll" href="#services" aria-label="اتعرف على خدماتنا">
+      <span></span>
+    </a>
+  </section>
+
+  <section class="section" id="services">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker" data-bind="services.kicker">خدماتنا</span>
+        <h2 data-bind="services.heading">كل اللي تحتاجه الرحلة في مكان واحد</h2>
+        <p data-bind="services.intro">من أول ما توصل لحد آخر يوم، إحنا معاك خطوة بخطوة.</p>
+      </div>
+
+      <div class="cards" id="servicesGrid">
+        <article class="card reveal">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v6c0 4.2 2.9 7.7 7 9 4.1-1.3 7-4.8 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <h3>سائق خاص ومرشد</h3>
+          <p>خبرة وأمان في كل مشوار.</p>
+        </article>
+        <article class="card reveal">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+          <h3>حجز مسبق ومرن</h3>
+          <p>في أي وقت تحتاجنا.</p>
+        </article>
+        <article class="card reveal">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15.5 5.6 10A3 3 0 0 1 8.5 8h7a3 3 0 0 1 2.9 2L20 15.5"/><path d="M3.5 15.5h17v3.5a1 1 0 0 1-1 1H19a1 1 0 0 1-1-1v-.5H6v.5a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1v-3.5Z"/><path d="M6.5 18h.01M17.5 18h.01"/></svg></span>
+          <h3>سيارات حديثة</h3>
+          <p>مريحة ونظيفة.</p>
+        </article>
+        <article class="card reveal">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.5-5.4 6.5-10a6.5 6.5 0 1 0-13 0C5.5 15.6 12 21 12 21Z"/><circle cx="12" cy="10.6" r="2.4"/></svg></span>
+          <h3>رحلات داخل وخارج القاهرة</h3>
+          <p>برامج على مقاسك.</p>
+        </article>
+        <article class="card reveal">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3.5 19c.6-2.9 2.8-4.5 5.5-4.5S13.9 16.1 14.5 19"/><circle cx="17" cy="10" r="2.4"/><path d="M15.6 14.6c2.4.2 4.2 1.7 4.9 4.4"/></svg></span>
+          <h3>رحلات عائلية وجماعية</h3>
+          <p>بأفضل الأسعار.</p>
+        </article>
+        <article class="card reveal">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V7.5L12 4l8 3.5V20"/><path d="M9 20v-5h6v5"/><path d="M4 20h16"/></svg></span>
+          <h3>حجز فنادق القاهرة</h3>
+          <p>فنادق مختارة في القاهرة.</p>
+        </article>
+        <article class="card reveal">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20H4v-8.5Z"/><path d="M9.5 20v-5h5v5"/></svg></span>
+          <h3>حجز شقق وفيلات</h3>
+          <p>إقامة خاصة براحتك.</p>
+        </article>
+        <article class="card reveal">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><circle cx="12" cy="11" r="2.6"/><path d="M8.5 17.5h7"/></svg></span>
+          <h3>تأشيرات ومواصلات</h3>
+          <p>إجراءاتك من غير وجع دماغ.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="destinations">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker" data-bind="destinations.kicker">وجهاتنا</span>
+        <h2 data-bind="destinations.heading">من الأهرامات للساحل</h2>
+        <p data-bind="destinations.intro">دي أمثلة على الوجهات اللي بنظّمها. قولنا عايز تروح فين وإحنا نرتّب الباقي.</p>
+      </div>
+
+      <div class="dest-grid" id="destGrid">
+        <article class="dest reveal">
+          <div class="dest-head">
+            <span class="dest-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 19h19"/><path d="M7.5 19 12 7l4.5 12"/><path d="M13.5 15.5h5"/></svg></span>
+            <h3>داخل القاهرة</h3>
+          </div>
+          <ul class="chips">
+            <li>الأهرامات وأبو الهول</li>
+            <li>المتحف المصري الكبير</li>
+            <li>خان الخليلي</li>
+            <li>قلعة صلاح الدين</li>
+          </ul>
+        </article>
+        <article class="dest reveal">
+          <div class="dest-head">
+            <span class="dest-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.4 8.6-2.1 5-5 2.1 2.1-5 5-2.1Z"/></svg></span>
+            <h3>خارج القاهرة</h3>
+          </div>
+          <ul class="chips">
+            <li>الإسكندرية</li>
+            <li>الفيوم</li>
+            <li>عين السخنة</li>
+            <li>الساحل الشمالي</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="prices" hidden>
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker" data-bind="prices.kicker">الأسعار</span>
+        <h2 data-bind="prices.heading">أسعار واضحة من غير مفاجآت</h2>
+        <p data-bind="prices.intro">كل سعر بيتحدد على حسب الرحلة وعدد الأيام والأشخاص.</p>
+      </div>
+      <div class="price-grid" id="pricesGrid"></div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="stay">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker" data-bind="stays.kicker">الإقامة</span>
+        <h2 data-bind="stays.heading">استمتع بإقامة فاخرة وتنقل راقي في القاهرة</h2>
+        <p data-bind="stays.intro">شقق وفيلات مختارة، وعربية معاك من المطار لحد باب المكان.</p>
+      </div>
+
+      <div class="stay-grid" id="stayGrid">
+        <figure class="stay" data-slot="stay1">
+          <img src="assets/img/stay1.jpg" alt="شقة فاخرة" loading="lazy">
+          <div class="stay-empty" aria-hidden="true"><span class="stay-plus">+</span></div>
+          <figcaption>شقة فاخرة</figcaption>
+        </figure>
+        <figure class="stay" data-slot="stay2">
+          <img src="assets/img/stay2.jpg" alt="فيلا بمسبح خاص" loading="lazy">
+          <div class="stay-empty" aria-hidden="true"><span class="stay-plus">+</span></div>
+          <figcaption>فيلا بمسبح خاص</figcaption>
+        </figure>
+        <figure class="stay" data-slot="stay3">
+          <img src="assets/img/stay3.jpg" alt="إقامة عائلية" loading="lazy">
+          <div class="stay-empty" aria-hidden="true"><span class="stay-plus">+</span></div>
+          <figcaption>إقامة عائلية</figcaption>
+        </figure>
+        <figure class="stay" data-slot="stay4">
+          <img src="assets/img/stay4.jpg" alt="إطلالة الأهرامات" loading="lazy">
+          <div class="stay-empty" aria-hidden="true"><span class="stay-plus">+</span></div>
+          <figcaption>إطلالة الأهرامات</figcaption>
+        </figure>
+      </div>
+      <p class="stay-note"><span data-bind="stays.note">الصور الحقيقية للشقق والفيلا هتتحط قريبًا.</span> <a href="admin/">ضيفها من لوحة التحكم</a></p>    </div>
+  </section>
+
+  <section class="section" id="why">
+    <div class="wrap why-wrap">
+      <div class="why-copy">
+        <span class="kicker" data-bind="why.kicker">ليه إحنا</span>
+        <h2 data-bind="why.heading">ثقة واحترافية في كل رحلة</h2>
+        <p data-bind="why.intro">مش مجرد توصيلة. بنجهّز لك اليوم كله: السواق، المرشد، العربية، والإقامة.</p>
+        <ul class="ticks" id="whyTicks">
+          <li>سائق خاص ومرشد بخبرة وأمان</li>
+          <li>سيارات حديثة مريحة ونظيفة</li>
+          <li>حجز مسبق ومرن في أي وقت</li>
+          <li>رحلات عائلية وجماعية بأفضل الأسعار</li>
+        </ul>
+      </div>
+      <div class="why-badge reveal">
+        <div class="badge-ring">
+          <span class="stars" aria-hidden="true">★★★★★</span>
+          <strong data-bind="why.badge_title">ثقة واحترافية</strong>
+          <span data-bind="why.badge_sub">في كل رحلة</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="contact">
+    <div class="wrap">
+      <div class="contact-panel">
+        <div class="contact-copy">
+          <span class="kicker" data-bind="contact_section.kicker">تواصل</span>
+          <h2 data-bind="contact_section.heading">للحجز والاستفسار</h2>
+          <p data-bind="contact_section.intro">كلّمنا على واتساب أو اتصل بينا، ونرتّب لك الرحلة من أول مكالمة.</p>
+          <div class="contact-cta">
+            <button class="btn btn-yellow" type="button" data-open="booking"><span data-bind="hero.cta3">احجز من الموقع</span></button>
+            <a class="btn btn-ghost" href="https://wa.me/201125263770" data-link="wa" target="_blank" rel="noopener"><span data-bind="contact_section.cta">احجز واتساب</span></a>
+            <a class="btn btn-ghost" href="https://www.snapchat.com/add/khldhmdslm2021?share_id=z25xMqsO6-s&amp;locale=ar-EG" target="_blank" rel="noopener" aria-label="سناب شات">
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2.8c-3.4 0-5.8 2.4-5.8 5.8v1.9l-1.3.5c-.5.2-.8.6-.7 1 .1.4.5.7 1.1.9l1.1.4-.4.9c-.4.9-1 1.6-1.9 1.9-.4.1-.6.5-.5.9.1.5.9.9 1.8 1.2.3.1.5.3.6.6.1.3.3.5.6.7.4.2.9.1 1.4-.1.5-.2 1.1-.3 1.7-.1.7.2 1.3.5 1.9.8.3.2.6.2.9 0 .6-.3 1.2-.6 1.9-.8.6-.2 1.2-.1 1.7.1.5.2 1 .3 1.4.1.3-.2.5-.4.6-.7.1-.3.3-.5.6-.6.9-.3 1.7-.7 1.8-1.2.1-.4-.1-.8-.5-.9-.9-.3-1.5-1-1.9-1.9l-.4-.9 1.1-.4c.6-.2 1-.5 1.1-.9.1-.4-.2-.8-.7-1l-1.3-.5V8.6c0-3.4-2.4-5.8-5.8-5.8Zm-1.9 5.5a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Zm3.8 0a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Z"/></svg>
+              <span>سناب شات</span>
+            </a>
+            <a class="btn btn-ghost" href="tel:+201125263770" data-link="tel"><span dir="ltr" data-bind="contact.phone_display">011 2526 3770</span></a>
+          </div>
+        </div>
+        <ul class="contact-facts" id="contactFacts">
+          <li>
+            <span class="cf-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8c1.2 2.4 3.2 4.4 5.6 5.6l1.9-1.9c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V19c0 .6-.4 1-1 1C10.6 20 4 13.4 4 5.4c0-.6.4-1 1-1h3.1c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.2 1l-1.9 1.9Z"/></svg></span>
+            <span><strong>الهاتف</strong><span dir="ltr" data-bind="contact.phone_display">011 2526 3770</span></span>
+          </li>
+          <li>
+            <span class="cf-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s6.5-5.4 6.5-10a6.5 6.5 0 1 0-13 0C5.5 15.6 12 21 12 21Z"/><circle cx="12" cy="10.6" r="2.4" fill="#0a0a0b"/></svg></span>
+            <span><strong>المكان</strong><span data-bind="contact.address">القاهرة، مصر</span></span>
+          </li>
+          <li>
+            <span class="cf-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 7.5V12l3 2"/></svg></span>
+            <span><strong>الحجز</strong><span data-bind="contact.booking">مسبق ومرن، في أي وقت</span></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <span class="brand-text">
+        <span class="brand-line1" data-bind="brand.line1">سلام للسياحة</span>
+        <span class="brand-line2" data-bind="brand.line2">مصر</span>
+      </span>
+      <p data-bind="footer.line">ثقة واحترافية في كل رحلة</p>
+    </div>
+    <div class="footer-links">
+      <a href="#services" data-bind="services.kicker">خدماتنا</a>
+      <a href="#destinations" data-bind="destinations.kicker">وجهاتنا</a>
+      <a href="#prices" data-bind="prices.kicker">الأسعار</a>
+      <a href="#stay" data-bind="stays.kicker">الإقامة</a>
+      <a href="#contact" data-bind="contact_section.kicker">تواصل</a>
+    </div>
+    <div class="footer-contact">
+      <a href="tel:+201125263770" dir="ltr" data-link="tel" data-bind="contact.phone_display">011 2526 3770</a>
+      <span data-bind="contact.address">القاهرة، مصر</span>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span data-bind="footer.copyright">© 2026 سلام للسياحة مصر</span>
+    <span data-bind="brand.tagline">راحة بالك هدفنا</span>
+  </div>
+</footer>
+
+<a class="wa-float" href="https://wa.me/201125263770" data-link="wa" target="_blank" rel="noopener" aria-label="تواصل على واتساب">
+  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.74.46 3.44 1.32 4.94L2 22l5.35-1.4a9.85 9.85 0 0 0 4.69 1.19h.01c5.43 0 9.84-4.4 9.84-9.84C21.89 6.4 17.48 2 12.04 2Zm5.76 14.02c-.24.68-1.4 1.3-1.93 1.35-.5.05-1.12.07-1.8-.11-.42-.11-.95-.29-1.63-.58-2.87-1.24-4.74-4.13-4.88-4.32-.14-.19-1.16-1.54-1.16-2.94 0-1.4.73-2.09.99-2.38.26-.29.57-.36.76-.36.19 0 .38 0 .54.01.18.01.41-.07.64.49.24.58.81 1.99.88 2.13.07.14.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.29-.12.57.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.41.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.64-.14.26.1 1.66.78 1.94.92.29.14.48.21.55.33.07.12.07.68-.17 1.36Z"/></svg>
+</a>
+
+<div class="install-toast" id="installToast" role="status" aria-live="polite" hidden>
+  <span id="installText"></span>
+  <div class="ib-row">
+    <button class="ib-install" id="installBtn" type="button">تثبيت</button>
+    <button class="ib-close" id="installClose" type="button" aria-label="إغلاق">&times;</button>
+  </div>
+</div>
+
+<!-- ---------- فورم الحجز ---------- -->
+<div class="sk-modal" id="bookingModal" hidden>
+  <div class="sk-veil" data-close="booking"></div>
+  <div class="sk-card" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
+    <button class="sk-x" type="button" data-close="booking" aria-label="إغلاق">&times;</button>
+    <h2 id="bkTitle">احجز رحلتك</h2>
+    <p class="sk-lead">اكتب بياناتك وإحنا نرد عليك ونأكد الحجز.</p>
+    <form id="bookingForm" class="sk-form" novalidate>
+      <label class="sk-field">الاسم
+        <input name="name" type="text" autocomplete="name" required maxlength="80">
+      </label>
+      <label class="sk-field">الموبايل / واتساب
+        <input name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required maxlength="30" placeholder="01xxxxxxxxx">
+      </label>
+      <div class="sk-row">
+        <label class="sk-field">تاريخ الرحلة
+          <input name="date" type="date">
+        </label>
+        <label class="sk-field">عدد الأشخاص
+          <input name="people" type="number" min="1" max="60" value="2">
+        </label>
+      </div>
+      <label class="sk-field">الخدمة
+        <select name="service">
+          <option>سائق خاص ومرشد</option>
+          <option>تنقلات داخل القاهرة</option>
+          <option>رحلة خارج القاهرة</option>
+          <option>حجز فندق</option>
+          <option>شقة أو فيلا</option>
+          <option>تأشيرات ومواصلات</option>
+          <option>حاجة تانية</option>
+        </select>
+      </label>
+      <label class="sk-field">ملاحظات
+        <textarea name="notes" rows="3" maxlength="1000" placeholder="مطار، عدد الأيام، أي تفاصيل تفيدنا"></textarea>
+      </label>
+      <button class="btn btn-yellow sk-send" type="submit" id="bkSubmit">ابعت الحجز</button>
+      <p class="sk-note" id="bkMsg" role="status"></p>
+    </form>
+  </div>
+</div>
+
+<!-- ---------- ويدجت الشات ---------- -->
+<button class="sk-chat-btn" id="chatBtn" type="button" aria-label="كلمنا" aria-expanded="false">
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 3c5 0 9 3.4 9 7.6 0 4.2-4 7.6-9 7.6-.9 0-1.8-.1-2.6-.3L5 20.5l.6-3.2C4 15.9 3 13.9 3 10.6 3 6.4 7 3 12 3Z"/></svg>
+  <span class="sk-chat-badge" id="chatBadge" hidden></span>
+</button>
+
+<div class="sk-chat" id="chatPanel" hidden>
+  <div class="sk-chat-head">
+    <span class="sk-chat-title">كلمنا</span>
+    <span class="sk-chat-status" id="chatStatus">متاحين نرد عليك</span>
+    <button class="sk-x" type="button" id="chatClose" aria-label="إغلاق">&times;</button>
+  </div>
+  <div class="sk-chat-body" id="chatBody">
+    <div class="sk-chat-intro" id="chatIntro">
+      <p>اكتب اسمك ورقمك، وابعت رسالتك. إحنا بنرد من نفس المكان ده.</p>
+      <label class="sk-field">اسمك
+        <input id="chatName" type="text" autocomplete="name" maxlength="80">
+      </label>
+      <label class="sk-field">رقمك (اختياري)
+        <input id="chatPhone" type="tel" inputmode="tel" dir="ltr" maxlength="30" placeholder="01xxxxxxxxx">
+      </label>
+    </div>
+    <div class="sk-msgs" id="chatMsgs"></div>
+  </div>
+  <form class="sk-chat-form" id="chatForm">
+    <input id="chatInput" type="text" placeholder="اكتب رسالتك..." maxlength="1000" autocomplete="off">
+    <button type="submit" aria-label="إرسال">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 3.4 21 12 3.4 20.6 5 13l9-1-9-1L3.4 3.4Z"/></svg>
+    </button>
+  </form>
+</div>
+
+<script src="assets/js/app.js" defer></script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+<script>
+/* زرار التثبيت في الناف بار: بيظهر دايمًا (إلا لو الموقع مفتوح كتطبيق مثبت)،
+   وبينادي prompt() أول ما beforeinstallprompt يوصل، ولو لسه ما وصلش بيعرض خطوات المتصفح. */
+(function () {
+  var btn = document.getElementById('installNav');
+  var toast = document.getElementById('installToast');
+  var text = document.getElementById('installText');
+  var ibInstall = document.getElementById('installBtn');
+  var ibClose = document.getElementById('installClose');
+  if (!btn) return;
+
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  }
+  if (isStandalone()) { btn.hidden = true; return; }
+  btn.hidden = false;
+
+  var ua = navigator.userAgent;
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+  var isSafari = /^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(ua);
+  var isInApp = /Telegram|FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Snapchat|Twitter|musical_ly|TikTok|; wv\)/i.test(ua);
+
+  var deferred = null;
+  var timer = null;
+
+  function steps() {
+    if (isInApp) return 'أنت جوه متصفح تطبيق تاني. افتح الموقع في كروم أو سفاري، وبعدها اضغط «تثبيت» تاني.';
+    if (isIOS) return isSafari
+      ? 'اضغط زر المشاركة ⬆ تحت، وبعدها «إضافة إلى الشاشة الرئيسية».'
+      : 'افتح الموقع في سفاري، وبعدها من زر المشاركة «إضافة إلى الشاشة الرئيسية».';
+    if (isAndroid) return 'من قائمة كروم ⋮ فوق ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
+    return 'من أيقونة التثبيت في شريط العنوان فوق، أو من قائمة المتصفح ⋮ ← «تثبيت التطبيق».';
+  }
+
+  function hideToast() {
+    if (!toast) return;
+    toast.classList.remove('is-in');
+    window.setTimeout(function () { toast.hidden = true; }, 200);
+  }
+  function say(msg) {
+    if (!toast) return;
+    if (text) text.textContent = msg;
+    toast.hidden = false;
+    requestAnimationFrame(function () { toast.classList.add('is-in'); });
+    if (timer) window.clearTimeout(timer);
+    timer = window.setTimeout(hideToast, 12000);
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    btn.classList.add('is-ready');
+    document.documentElement.setAttribute('data-install-prompt', 'ready');
+  });
+
+  window.addEventListener('appinstalled', function () {
+    deferred = null;
+    btn.hidden = true;
+    hideToast();
+  });
+
+  btn.addEventListener('click', function () {
+    if (deferred) {
+      var ev = deferred;
+      ev.prompt();
+      if (ev.userChoice && ev.userChoice.then) {
+        ev.userChoice.then(function () { deferred = null; });
+      } else {
+        deferred = null;
+      }
+      return;
+    }
+    say(steps());
+  });
+
+  if (ibClose) ibClose.addEventListener('click', hideToast);
+  if (ibInstall) ibInstall.addEventListener('click', function () {
+    if (deferred) { deferred.prompt(); deferred = null; hideToast(); }
+    else { hideToast(); document.getElementById('installNav').click(); }
+  });
+})();
+</script>
+</body>
+</html>
