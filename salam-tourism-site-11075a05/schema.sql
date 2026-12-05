@@ -1,10 +1,10 @@
--- ==========================================================================
--- سلام للسياحة مصر — قاعدة البيانات (Cloudflare D1)
--- الصق الملف ده كله في: Cloudflare → Workers & Pages → D1 → salam-db → Console
--- الملف آمن يتنفذ أكتر من مرة (IF NOT EXISTS).
--- ==========================================================================
 
--- الحجوزات الجاية من فورم الموقع
+
+
+
+
+
+
 CREATE TABLE IF NOT EXISTS bookings (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   name        TEXT    NOT NULL,
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS bookings (
 CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status);
 CREATE INDEX IF NOT EXISTS idx_bookings_created ON bookings(created_at);
 
--- محادثات الزوار
+
 CREATE TABLE IF NOT EXISTS threads (
   id            TEXT PRIMARY KEY,              -- معرّف المحادثة
   token         TEXT NOT NULL,                 -- سر الزائر (بيخلي حد يشوف محادثة غيره)
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS threads (
 );
 CREATE INDEX IF NOT EXISTS idx_threads_last ON threads(last_at);
 
--- رسايل المحادثات
+
 CREATE TABLE IF NOT EXISTS messages (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   thread_id   TEXT NOT NULL,
@@ -42,13 +42,13 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS idx_messages_thread ON messages(thread_id, id);
 
--- إعدادات المالك (باسورد مشفّر)
+
 CREATE TABLE IF NOT EXISTS settings (
   key    TEXT PRIMARY KEY,
   value  TEXT NOT NULL
 );
 
--- جلسات الدخول (بنخزن هاش التوكن مش التوكن نفسه)
+
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash  TEXT PRIMARY KEY,
   created_at  TEXT NOT NULL,
@@ -57,14 +57,14 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_exp ON sessions(expires_at);
 
--- تعديلات المحتوى اللي بيعملها المالك (أسعار/صور/كلام)
+
 CREATE TABLE IF NOT EXISTS content (
   key         TEXT PRIMARY KEY,
   value       TEXT NOT NULL,
   updated_at  TEXT
 );
 
--- عدّاد محاولات الدخول والرسايل (حماية من التخمين والسبام)
+
 CREATE TABLE IF NOT EXISTS attempts (
   key  TEXT NOT NULL,
   ts   TEXT NOT NULL

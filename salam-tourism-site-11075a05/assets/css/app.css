@@ -1,13 +1,13 @@
-/* ==========================================================================
-   سلام للسياحة مصر — أنماط التطبيق
-   (فورم الحجز + ويدجت الشات + أزرار التنبيه) — بتكمّل assets/css/styles.css
-   ========================================================================== */
+
+
+
+
 
 button.btn{font-family:inherit}
 .btn:disabled{opacity:.6;cursor:progress;transform:none}
 [hidden]{display:none!important}
 
-/* ---------- تنبيه التثبيت (جوّه الصفحة) ---------- */
+
 .install-toast .ib-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
 .ib-install{
   font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;
@@ -22,7 +22,7 @@ button.btn{font-family:inherit}
 }
 .ib-close:hover{background:rgba(255,255,255,.1)}
 
-/* ---------- النافذة (فورم الحجز) ---------- */
+
 .sk-modal{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px}
 .sk-modal[hidden]{display:none}
 .sk-veil{position:absolute;inset:0;background:rgba(4,4,5,.72);backdrop-filter:blur(6px)}
@@ -63,7 +63,7 @@ button.btn{font-family:inherit}
 .sk-note.is-ok{color:#7ee08a}
 .sk-note.is-bad{color:#ff8f8f}
 
-/* ---------- ويدجت الشات ---------- */
+
 .sk-chat-btn{
   position:fixed;bottom:20px;inset-inline-end:20px;z-index:85;
   width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;
@@ -108,7 +108,7 @@ button.btn{font-family:inherit}
   background:rgba(255,255,255,.06);color:var(--text);
   white-space:pre-wrap;word-break:break-word;
 }
-/* رسايل الزائر (صاحبه) على الشمال، ورد المالك على اليمين — زي واتساب بالعربي */
+
 .sk-msg.is-guest{margin-inline-start:auto;background:rgba(255,255,255,.08)}
 .sk-msg.is-owner{margin-inline-end:auto;background:rgba(255,196,0,.14);border:1px solid rgba(255,196,0,.25)}
 .sk-msg time{display:block;font-size:10.5px;color:var(--muted);margin-top:3px}
@@ -129,7 +129,7 @@ button.btn{font-family:inherit}
 .sk-chat-form button:hover{background:var(--yellow-2)}
 .sk-chat-form button:disabled{opacity:.5;cursor:progress}
 
-/* ---------- الموبايل ---------- */
+
 @media (max-width:760px){
   .sk-chat-btn{width:50px;height:50px;bottom:16px;inset-inline-end:16px}
   .sk-chat{bottom:76px;inset-inline-end:12px;inset-inline-start:12px;width:auto;height:min(68vh,520px)}

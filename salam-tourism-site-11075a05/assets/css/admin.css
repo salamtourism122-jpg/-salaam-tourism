@@ -1,6 +1,6 @@
-/* ==========================================================================
-   سلام للسياحة مصر — داشبورد المالك
-   ========================================================================== */
+
+
+
 @font-face{
   font-family:'Cairo';
   src:url('../fonts/cairo-arabic.woff2') format('woff2');
@@ -30,7 +30,7 @@ button,input,textarea,select{font-family:inherit}
 a{color:var(--yellow);text-decoration:none}
 [hidden]{display:none!important}
 
-/* ---------- الدخول ---------- */
+
 .login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px}
 .login-card{
   width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);
@@ -65,7 +65,7 @@ a{color:var(--yellow);text-decoration:none}
 .msg.is-bad{color:var(--bad)}
 .msg.is-ok{color:var(--ok)}
 
-/* ---------- الهيكل ---------- */
+
 .top{
   position:sticky;top:0;z-index:30;background:rgba(10,10,11,.9);
   backdrop-filter:saturate(140%) blur(12px);border-bottom:1px solid var(--line);
@@ -105,7 +105,7 @@ main{max-width:1120px;margin:0 auto;padding:18px 18px 60px}
 .chip.is-on{border-color:rgba(255,196,0,.55);color:var(--yellow);background:rgba(255,196,0,.1)}
 .empty{color:var(--muted);font-size:14px;text-align:center;padding:34px 10px}
 
-/* ---------- الحجوزات ---------- */
+
 .booking{
   border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--panel-2);
   display:grid;gap:10px;
@@ -128,7 +128,7 @@ main{max-width:1120px;margin:0 auto;padding:18px 18px 60px}
 .b-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .b-actions .spacer{flex:1}
 
-/* ---------- الرسائل ---------- */
+
 .chat-grid{display:grid;grid-template-columns:320px 1fr;gap:14px;min-height:480px}
 .threads{display:grid;gap:6px;align-content:start;max-height:60vh;overflow:auto}
 .thread{
@@ -157,7 +157,7 @@ main{max-width:1120px;margin:0 auto;padding:18px 18px 60px}
 .conv-form button{width:44px;border-radius:12px;border:0;background:var(--yellow);color:#111;cursor:pointer;display:grid;place-items:center}
 .conv-form button:hover{background:var(--yellow-2)}
 
-/* ---------- إعدادات ---------- */
+
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .hint{font-size:12.5px;color:var(--muted);margin:6px 0 0;line-height:1.7}
 
@@ -169,4 +169,21 @@ main{max-width:1120px;margin:0 auto;padding:18px 18px 60px}
   .top-in{padding:10px 12px}
   main{padding:14px 12px 50px}
   .tabs{padding:12px 12px 0}
+}
+
+.nav-install{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,196,0,.45);background:rgba(255,196,0,.08);color:#ffd84d;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer;flex-shrink:0;transition:background .18s ease,border-color .18s ease,color .18s ease}
+.nav-install:hover{background:rgba(255,196,0,.16);border-color:var(--yellow);color:#fff}
+.nav-install svg{display:block;flex-shrink:0}
+.nav-install.is-ready{border-color:var(--yellow);color:#fff;background:rgba(255,196,0,.14)}
+.install-toast{position:fixed;z-index:90;inset-inline:16px;bottom:24px;max-width:440px;margin-inline:auto;background:rgba(18,18,20,.98);border:1px solid rgba(255,196,0,.35);border-radius:14px;padding:13px 16px;color:#fff;font-size:13.5px;line-height:1.75;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.6);opacity:0;transform:translateY(10px);transition:opacity .2s ease,transform .2s ease}
+.install-toast.is-in{opacity:1;transform:none}
+.install-toast .ib-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
+.ib-install{font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;padding:9px 18px;border-radius:999px;border:0;background:var(--yellow);color:#111}
+.ib-install:hover{background:var(--yellow-2)}
+.ib-close{font-family:inherit;font-size:18px;line-height:1;cursor:pointer;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#fff}
+.ib-close:hover{background:rgba(255,255,255,.1)}
+@media (max-width:860px){
+  .nav-install{width:36px;height:36px;padding:0;border-radius:11px}
+  .nav-install .ni-label{display:none}
+  .install-toast{bottom:20px;inset-inline:12px}
 }

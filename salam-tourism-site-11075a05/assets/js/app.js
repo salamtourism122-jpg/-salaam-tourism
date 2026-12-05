@@ -1,14 +1,14 @@
-/* ==========================================================================
-   سلام للسياحة مصر — app.js
-   الصفحة العامة: رسم المحتوى، فورم الحجز، ويدجت الشات، وسلوك الصفحة.
-   مفيش مكتبات خارجية.
-   ========================================================================== */
+
+
+
+
+
 (function () {
   'use strict';
 
   var API = '/api';
 
-  /* ---------- أدوات صغيرة ---------- */
+  
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function el(tag, cls, text) {
@@ -61,7 +61,7 @@
     } catch (e) { return ''; }
   }
 
-  /* ---------- أيقونات المحتوى ---------- */
+  
   var ICONS = {
     shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v6c0 4.2 2.9 7.7 7 9 4.1-1.3 7-4.8 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>',
     clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
@@ -78,7 +78,7 @@
     calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 7.5V12l3 2"/></svg>'
   };
 
-  /* ---------- رسم المحتوى ---------- */
+  
   function render(C) {
     if (!C) return;
 
@@ -226,7 +226,7 @@
     observeReveals();
   }
 
-  /* ---------- صور الإقامة: الحالة الفاضية ---------- */
+  
   function settleStays() {
     $$('.stay').forEach(function (fig) {
       var img = fig.querySelector('img');
@@ -264,9 +264,9 @@
     }, 1400);
   }
 
-  /* ---------- المحتوى ----------
-     BASE = نفس محتوى الموقع الحالي بالحرف. أي تعديل يعمله المالك على الأسعار
-     أو الصور أو الكلام بيتخزن في D1 وبيترجع من /api/content، وبيتدمج فوق BASE. */
+  
+
+
   var BASE = {
   "brand": {
     "name": "سلام للسياحة مصر",
@@ -442,7 +442,7 @@
       .catch(function () { return BASE; });
   }
 
-  /* ---------- الصفحة ---------- */
+  
   function bootPage() {
     var header = $('.site-header');
     var onScroll = function () {
@@ -475,7 +475,7 @@
     });
   }
 
-  /* ---------- فورم الحجز ---------- */
+  
   function bootBooking() {
     var modal = $('#bookingModal');
     var form = $('#bookingForm');
@@ -555,7 +555,7 @@
     });
   }
 
-  /* ---------- ويدجت الشات ---------- */
+  
   function bootChat() {
     var panel = $('#chatPanel');
     var btn = $('#chatBtn');
@@ -682,7 +682,7 @@
     if (store.threadId) refresh();
   }
 
-  /* ---------- تشغيل ---------- */
+  
   function boot() {
     bootPage();
     bootBooking();

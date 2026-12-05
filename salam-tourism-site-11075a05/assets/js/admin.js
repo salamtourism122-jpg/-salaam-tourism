@@ -1,6 +1,6 @@
-/* ==========================================================================
-   سلام للسياحة مصر — داشبورد المالك (admin.js)
-   ========================================================================== */
+
+
+
 (function () {
   'use strict';
 
@@ -60,7 +60,7 @@
   }
   var STATUS = { new: 'جديد', confirmed: 'مؤكد', done: 'خلص', cancelled: 'ملغي' };
 
-  /* ---------- الدخول ---------- */
+  
   function showLogin() {
     $('#loginView').hidden = false;
     $('#appView').hidden = true;
@@ -97,7 +97,7 @@
       .then(function () { btn.disabled = false; });
   }
 
-  /* ---------- التنبيهات ---------- */
+  
   function updateBadges(s) {
     var nb = s.new_bookings || 0;
     var um = s.unread_messages || 0;
@@ -132,7 +132,7 @@
     return api('/admin/summary')
       .then(function (s) {
         updateBadges(s);
-        // لو التبويب مفتوح على الرسائل، حدّث القايمة
+
         if (!$('#paneMessages').hidden) renderThreads(s.threads || []);
       })
       .catch(function (err) {
@@ -140,7 +140,7 @@
       });
   }
 
-  /* ---------- الحجوزات ---------- */
+  
   function loadBookings() {
     var q = state.filter ? '?status=' + encodeURIComponent(state.filter) : '';
     return api('/admin/bookings' + q)
@@ -219,7 +219,7 @@
       .catch(function () {});
   }
 
-  /* ---------- الرسائل ---------- */
+  
   function loadThreads() {
     return api('/admin/threads')
       .then(function (data) { renderThreads(data.threads || []); })
@@ -305,7 +305,7 @@
       .catch(function () { input.value = text; });
   }
 
-  /* ---------- التبويبات ---------- */
+  
   function setTab(name) {
     $$('.tab').forEach(function (t) { t.classList.toggle('is-on', t.getAttribute('data-tab') === name); });
     ['bookings', 'messages', 'content', 'settings'].forEach(function (n) {
@@ -316,8 +316,106 @@
     if (name === 'bookings') loadBookings();
   }
 
-  /* ---------- تشغيل ---------- */
+  
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    var host = location.hostname;
+    if (location.protocol !== 'https:' && host !== 'localhost' && host !== '127.0.0.1') return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+    });
+  }
+
+  function setupInstall() {
+    var btn = $('#installNav');
+    var toast = $('#installToast');
+    var text = $('#installText');
+    var ib = $('#installBtn');
+    var close = $('#installClose');
+    if (!btn) return;
+
+    function isStandalone() {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    }
+    if (isStandalone()) { btn.hidden = true; return; }
+    btn.hidden = false;
+
+    var ua = navigator.userAgent;
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isAndroid = /Android/i.test(ua);
+    var isSafari = /^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(ua);
+    var isInApp = /Telegram|FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Snapchat|Twitter|musical_ly|TikTok|; wv\)/i.test(ua);
+
+    var deferred = null;
+    var timer = null;
+
+    function steps() {
+      if (isInApp) return 'أنت جوه متصفح تطبيق تاني. افتح الداشبورد في كروم أو سفاري، وبعدها اضغط «تثبيت» تاني.';
+      if (isIOS) return isSafari
+        ? 'اضغط زر المشاركة ⬆ تحت، وبعدها «إضافة إلى الشاشة الرئيسية».'
+        : 'افتح الداشبورد في سفاري، وبعدها من زر المشاركة «إضافة إلى الشاشة الرئيسية».';
+      if (isAndroid) return 'من قائمة كروم ⋮ فوق ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
+      return 'من أيقونة التثبيت في شريط العنوان فوق، أو من قائمة المتصفح ⋮ ← «تثبيت التطبيق».';
+    }
+
+    function hideToast() {
+      if (!toast) return;
+      toast.classList.remove('is-in');
+      window.setTimeout(function () { toast.hidden = true; }, 200);
+    }
+
+    function say(message) {
+      if (!toast) return;
+      if (text) text.textContent = message;
+      if (ib) ib.hidden = !deferred;
+      toast.hidden = false;
+      requestAnimationFrame(function () { toast.classList.add('is-in'); });
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(hideToast, 12000);
+    }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferred = e;
+      btn.classList.add('is-ready');
+      document.documentElement.setAttribute('data-install-prompt', 'ready');
+    });
+
+    window.addEventListener('appinstalled', function () {
+      deferred = null;
+      btn.hidden = true;
+      hideToast();
+    });
+
+    function runPrompt() {
+      if (!deferred) return false;
+      var event = deferred;
+      deferred = null;
+      try {
+        event.prompt();
+        if (event.userChoice && event.userChoice.then) event.userChoice.then(function () {}, function () {});
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    btn.addEventListener('click', function () {
+      if (runPrompt()) return;
+      say(steps());
+    });
+
+    if (close) close.addEventListener('click', hideToast);
+    if (ib) ib.addEventListener('click', function () {
+      runPrompt();
+      hideToast();
+    });
+  }
+
   function boot() {
+    registerServiceWorker();
+    setupInstall();
+
     var loginForm = $('#loginForm');
     if (loginForm) {
       loginForm.addEventListener('submit', function (e) {

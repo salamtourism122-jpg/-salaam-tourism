@@ -1,38 +1,38 @@
-/* ==========================================================================
-   سلام للسياحة مصر — الـ API (Cloudflare Pages Functions + D1)
-   كل المسارات تحت /api بتوصل هنا. ملف واحد، مفيش مكتبات خارجية.
 
-   GET    /api/health
-   GET    /api/content                 التعديلات اللي عملها المالك (JSON)
-   PUT    /api/content                 [مالك] حفظ التعديلات
-   POST   /api/bookings                حجز جديد من الموقع
-   POST   /api/chat/send               رسالة من الزائر (وبتفتح محادثة أول مرة)
-   GET    /api/chat/messages           رسائل الزائر (بـ threadId + token)
-   POST   /api/auth/login              [مالك] دخول بالباسورد
-   POST   /api/auth/logout             [مالك]
-   GET    /api/auth/me                 [مالك]
-   POST   /api/auth/password           [مالك] تغيير الباسورد
-   GET    /api/admin/summary           [مالك] عدادات الإشعارات
-   GET    /api/admin/bookings          [مالك]
-   PATCH  /api/admin/bookings/:id      [مالك] تغيير الحالة
-   DELETE /api/admin/bookings/:id      [مالك]
-   GET    /api/admin/threads           [مالك]
-   GET    /api/admin/threads/:id       [مالك]
-   POST   /api/admin/threads/:id/reply [مالك] رد على الزائر
-   POST   /api/admin/threads/:id/read  [مالك] تعليم كمقروء
-   DELETE /api/admin/threads/:id       [مالك]
-   ========================================================================== */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 const COOKIE = 'salam_owner';
 const SESSION_DAYS = 30;
-/* عدد لفات PBKDF2: 10,000 مقصودة. Pages Functions على الخطة المجانية
-   ليها حد 10ms CPU للطلب الواحد، ورقم أكبر من كده بيخلّي تسجيل الدخول يفشل.
-   الحماية من التخمين هنا جاية من تحديد المحاولات (8 محاولات / 15 دقيقة لكل IP)
-   + إن الباسورد 10 حروف على الأقل. لو رقّيت لخطة مدفوعة، ارفع الرقم ده. */
+
+
+
+
 const PBKDF2_ITER = 10000;
 const BOOKING_STATUS = ['new', 'confirmed', 'done', 'cancelled'];
 
-/* ---------- أدوات ---------- */
+
 const enc = new TextEncoder();
 
 function json(data, status, extraHeaders) {
@@ -124,7 +124,7 @@ function clientIp(request) {
   return request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'unknown';
 }
 
-/* ---------- الجلسة ---------- */
+
 async function sessionRow(ctx) {
   const token = getCookie(ctx.request, COOKIE);
   if (!token) return null;
@@ -140,7 +140,7 @@ async function sessionRow(ctx) {
   return row;
 }
 
-/* ---------- تحديد المحاولات (باسورد / سبام) ---------- */
+
 async function tooMany(ctx, key, windowMinutes, limit) {
   const since = new Date(Date.now() - windowMinutes * 60000).toISOString();
   const row = await ctx.env.DB.prepare('SELECT COUNT(*) AS n FROM attempts WHERE key = ? AND ts >= ?')
@@ -150,19 +150,19 @@ async function tooMany(ctx, key, windowMinutes, limit) {
 }
 async function noteAttempt(ctx, key) {
   await ctx.env.DB.prepare('INSERT INTO attempts (key, ts) VALUES (?, ?)').bind(key, iso()).run();
-  // تنظيف قديم
+
   const old = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   await ctx.env.DB.prepare('DELETE FROM attempts WHERE ts < ?').bind(old).run();
 }
 
-/* ---------- المحتوى ---------- */
+
 async function getContent(ctx) {
   const row = await ctx.env.DB.prepare("SELECT value FROM content WHERE key = 'overrides'").first();
   if (!row) return json({});
   try { return json(JSON.parse(row.value)); } catch (e) { return json({}); }
 }
 
-/* ---------- التنفيذ ---------- */
+
 export async function onRequest(ctx) {
   const { request, env } = ctx;
   const url = new URL(request.url);
@@ -174,7 +174,7 @@ export async function onRequest(ctx) {
   }
 
   try {
-    /* --- عام --- */
+    
     if (path === 'health' || path === '') {
       const row = await env.DB.prepare('SELECT 1 AS ok').first();
       return json({ ok: true, db: !!(row && row.ok === 1), time: iso() });
@@ -197,7 +197,7 @@ export async function onRequest(ctx) {
       return bad('method_not_allowed', 405);
     }
 
-    /* --- حجز جديد --- */
+    
     if (path === 'bookings' && method === 'POST') {
       const ip = clientIp(request);
       if (await tooMany(ctx, 'book:' + ip, 60, 12)) return bad('too_many', 429);
@@ -220,7 +220,7 @@ export async function onRequest(ctx) {
       return json({ ok: true, id: res.meta ? res.meta.last_row_id : null });
     }
 
-    /* --- شات الزائر --- */
+    
     if (path === 'chat/send' && method === 'POST') {
       const ip = clientIp(request);
       if (await tooMany(ctx, 'chat:' + ip, 60, 40)) return bad('too_many', 429);
@@ -276,7 +276,7 @@ export async function onRequest(ctx) {
       return json({ ok: true, messages: rows.results || [] });
     }
 
-    /* --- دخول المالك --- */
+    
     if (path === 'auth/login' && method === 'POST') {
       const body = await readJson(request);
       if (!body) return bad('bad_body');
@@ -359,7 +359,7 @@ export async function onRequest(ctx) {
       return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(null, url) });
     }
 
-    /* --- المالك: كل ما تحت /admin --- */
+    
     if (path.indexOf('admin/') === 0) {
       if (!(await sessionRow(ctx))) return unauthorized();
 
