@@ -185,7 +185,12 @@
       }
       if (b.date) meta.appendChild(el('span', 'pill', 'التاريخ: ' + fmtDay(b.date)));
       if (b.people) meta.appendChild(el('span', 'pill', 'أفراد: ' + b.people));
-      if (b.service) meta.appendChild(el('span', 'pill', b.service));
+      if (b.service) {
+        String(b.service).split('·').forEach(function (name) {
+          var one = name.trim();
+          if (one) meta.appendChild(el('span', 'pill', one));
+        });
+      }
       card.appendChild(meta);
 
       if (b.notes) card.appendChild(el('div', 'b-notes', b.notes));
@@ -308,11 +313,12 @@
   
   function setTab(name) {
     $$('.tab').forEach(function (t) { t.classList.toggle('is-on', t.getAttribute('data-tab') === name); });
-    ['bookings', 'messages', 'content', 'settings'].forEach(function (n) {
+    ['bookings', 'messages', 'stories', 'content', 'settings'].forEach(function (n) {
       var pane = $('#pane' + n.charAt(0).toUpperCase() + n.slice(1));
       if (pane) pane.hidden = n !== name;
     });
     if (name === 'messages') loadThreads();
+    if (name === 'stories') loadStories();
     if (name === 'bookings') loadBookings();
   }
 
@@ -412,6 +418,265 @@
     });
   }
 
+  var STORY_MAX_PHOTO = 5 * 1024 * 1024;
+  var STORY_MAX_VIDEO = 20 * 1024 * 1024;
+  var STORY_MAX_SECONDS = 30;
+  var STORY_MAX_ITEMS = 5;
+
+  function toArabic(n) {
+    return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; });
+  }
+  function timeAgo(value) {
+    if (!value) return '';
+    var t = new Date(value).getTime();
+    if (!t) return '';
+    var m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'دلوقتي';
+    if (m < 60) return m === 1 ? 'من دقيقة' : 'من ' + toArabic(m) + ' دقيقة';
+    var h = Math.round(m / 60);
+    if (h < 24) return h === 1 ? 'من ساعة' : (h === 2 ? 'من ساعتين' : 'من ' + toArabic(h) + ' ساعات');
+    var d = Math.round(h / 24);
+    return d === 1 ? 'من يوم' : 'من ' + toArabic(d) + ' أيام';
+  }
+  function storyMsg(text, kind) {
+    var box = $('#storyMsg');
+    if (!box) return;
+    box.textContent = text || '';
+    box.className = 'msg' + (kind ? ' is-' + kind : '');
+  }
+  function setProgress(value) {
+    var bar = $('#storyProg');
+    if (!bar) return;
+    if (value === null) { bar.hidden = true; bar.firstChild.style.width = '0'; return; }
+    bar.hidden = false;
+    bar.firstChild.style.width = Math.round(Math.max(0, Math.min(1, value)) * 100) + '%';
+  }
+  function storyError(err) {
+    var code = String((err && err.message) || '');
+    if (code === 'too_large' || code === 'photo_large') return 'الملف كبير. الصورة لحد 5 ميجا والفيديو لحد 20 ميجا.';
+    if (code === 'video_large') return 'الفيديو أكبر من 20 ميجا. قصّره أو صغّره وجرب تاني.';
+    if (code === 'video_long' || code === 'duration_invalid') return 'الفيديو أطول من 30 ثانية.';
+    if (code === 'type_invalid') return 'الصيغة دي مش مدعومة. صور JPG أو PNG، فيديو MP4.';
+    if (code === 'kv_not_bound') return 'التخزين (KV) مش متظبط على Cloudflare.';
+    if (code === 'image_invalid') return 'مش قادر أقرا الصورة دي. جرب صورة تانية.';
+    if (code === 'unauthorized') return 'الجلسة انتهت. ادخل تاني.';
+    return 'مش قادر أنشر. جرب تاني.';
+  }
+
+  function compressPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, 1080 / img.naturalWidth, 1920 / img.naturalHeight);
+        var w = Math.max(1, Math.round(img.naturalWidth * scale));
+        var h = Math.max(1, Math.round(img.naturalHeight * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        function encode(quality) {
+          canvas.toBlob(function (blob) {
+            if (!blob) { reject(new Error('image_invalid')); return; }
+            if (blob.size > STORY_MAX_PHOTO && quality > 0.5) { encode(0.55); return; }
+            resolve(blob);
+          }, 'image/jpeg', quality);
+        }
+        encode(0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image_invalid')); };
+      img.src = url;
+    });
+  }
+
+  function videoInfo(file) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file);
+      var v = document.createElement('video');
+      v.preload = 'metadata';
+      v.onloadedmetadata = function () { var d = v.duration || 0; URL.revokeObjectURL(url); resolve(d); };
+      v.onerror = function () { URL.revokeObjectURL(url); resolve(0); };
+      v.src = url;
+    });
+  }
+
+  function prepareFile(file) {
+    var type = String(file.type || '').toLowerCase();
+    if (type.indexOf('video/') === 0) {
+      if (file.size > STORY_MAX_VIDEO) return Promise.reject(new Error('video_large'));
+      return videoInfo(file).then(function (d) {
+        if (!d || d > STORY_MAX_SECONDS + 1) return Promise.reject(new Error('video_long'));
+        return { blob: file, kind: 'video', duration: Math.round(d * 10) / 10 };
+      });
+    }
+    if (type.indexOf('image/') !== 0) return Promise.reject(new Error('type_invalid'));
+    return compressPhoto(file).then(function (blob) {
+      if (blob.size > STORY_MAX_PHOTO) return Promise.reject(new Error('photo_large'));
+      return { blob: blob, kind: 'photo', duration: 0 };
+    });
+  }
+
+  function uploadMedia(blob, kind, duration, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', API + '/admin/stories/media');
+      xhr.setRequestHeader('X-Story-Kind', kind);
+      xhr.setRequestHeader('X-Story-Duration', String(duration || 0));
+      xhr.upload.onprogress = function (e) {
+        if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
+      };
+      xhr.onload = function () {
+        var data = {};
+        try { data = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+        if (xhr.status >= 200 && xhr.status < 300 && data.id) resolve(data.id);
+        else if (xhr.status === 401) { showLogin(); reject(new Error('unauthorized')); }
+        else reject(new Error(data.error || data.message || 'upload_failed'));
+      };
+      xhr.onerror = function () { reject(new Error('network')); };
+      xhr.send(blob);
+    });
+  }
+
+  function pickStories(files) {
+    var list = Array.prototype.slice.call(files || []);
+    if (list.length > STORY_MAX_ITEMS) {
+      list = list.slice(0, STORY_MAX_ITEMS);
+      storyMsg('أقصى حاجة ' + toArabic(STORY_MAX_ITEMS) + ' ملفات في الستوري الواحد.', 'bad');
+    } else {
+      storyMsg('');
+    }
+    state.storyFiles = list;
+    var box = $('#storyPicked');
+    if (!box) return;
+    box.innerHTML = '';
+    box.hidden = !list.length;
+    list.forEach(function (file) {
+      var cell = el('div', 'picked');
+      var type = String(file.type || '');
+      if (type.indexOf('video/') === 0) {
+        var v = document.createElement('video');
+        v.src = URL.createObjectURL(file);
+        v.muted = true;
+        v.preload = 'metadata';
+        v.setAttribute('playsinline', '');
+        v.addEventListener('loadedmetadata', function () { try { v.currentTime = 0.1; } catch (e) {} });
+        cell.appendChild(v);
+        cell.appendChild(el('span', 'k', 'فيديو'));
+      } else {
+        var img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.alt = '';
+        cell.appendChild(img);
+        cell.appendChild(el('span', 'k', 'صورة'));
+      }
+      box.appendChild(cell);
+    });
+  }
+
+  function publishStory() {
+    var files = state.storyFiles || [];
+    var btn = $('#storyPublish');
+    if (!files.length) { storyMsg('اختار صورة أو فيديو الأول.', 'bad'); return; }
+    var caption = ($('#storyCaption').value || '').trim();
+    var link = ($('#storyLink').value || '').trim();
+    btn.disabled = true;
+    setProgress(0);
+    storyMsg('بنجهز الملفات...');
+    var ids = [];
+    var chain = Promise.resolve();
+    files.forEach(function (file, index) {
+      chain = chain.then(function () {
+        return prepareFile(file).then(function (prepared) {
+          storyMsg('بنرفع ' + toArabic(index + 1) + ' من ' + toArabic(files.length) + '...');
+          return uploadMedia(prepared.blob, prepared.kind, prepared.duration, function (p) {
+            setProgress((index + p) / files.length);
+          });
+        }).then(function (id) { ids.push(id); });
+      });
+    });
+    chain
+      .then(function () {
+        storyMsg('بننشر...');
+        return api('/admin/stories', { method: 'POST', body: { caption: caption, link: link, items: ids } });
+      })
+      .then(function () {
+        $('#storyCaption').value = '';
+        $('#storyLink').value = '';
+        $('#storyFile').value = '';
+        state.storyFiles = [];
+        pickStories([]);
+        setProgress(1);
+        storyMsg('اتنشر ✓ بيظهر على الموقع على طول.', 'ok');
+        loadStories();
+        window.setTimeout(function () { setProgress(null); }, 1200);
+      })
+      .catch(function (err) {
+        setProgress(null);
+        storyMsg(storyError(err), 'bad');
+      })
+      .then(function () { btn.disabled = false; });
+  }
+
+  function loadStories() {
+    return api('/admin/stories')
+      .then(function (data) { renderStories(data.stories || []); })
+      .catch(function (err) { if (err.status === 401) showLogin(); });
+  }
+
+  function renderStories(list) {
+    var box = $('#storyList');
+    if (!box) return;
+    box.innerHTML = '';
+    var count = $('#stCount');
+    if (count) count.textContent = list.length ? '(' + toArabic(list.length) + ' منشور)' : '';
+    if (!list.length) {
+      box.appendChild(el('p', 'empty', 'مفيش ستوري منشور دلوقتي. اللي تنشره بيختفي لوحده بعد 24 ساعة.'));
+      return;
+    }
+    list.forEach(function (story) {
+      var item = story.items && story.items[0];
+      var row = el('div', 'story-item');
+      if (item) {
+        if (item.kind === 'video') {
+          var v = document.createElement('video');
+          v.src = item.url + '#t=0.5';
+          v.muted = true;
+          v.preload = 'metadata';
+          v.setAttribute('playsinline', '');
+          v.addEventListener('loadedmetadata', function () { try { v.currentTime = 0.1; } catch (e) {} });
+          row.appendChild(v);
+        } else {
+          var img = document.createElement('img');
+          img.src = item.url;
+          img.alt = '';
+          img.loading = 'lazy';
+          row.appendChild(img);
+        }
+      }
+      var body = el('span', 'si-body');
+      body.appendChild(el('span', 'si-cap', story.caption || 'بدون كلام'));
+      var parts = [timeAgo(story.created_at), toArabic(story.views || 0) + ' مشاهدة'];
+      if (story.items && story.items.length > 1) parts.push(toArabic(story.items.length) + ' مقاطع');
+      else if (item) parts.push(item.kind === 'video' ? 'فيديو' : 'صورة');
+      body.appendChild(el('span', 'si-meta', parts.join(' · ')));
+      row.appendChild(body);
+
+      var del = el('button', 'si-del');
+      del.type = 'button';
+      del.setAttribute('aria-label', 'مسح');
+      del.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6 7h12l-1 13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 7Zm3-3h6l1 2h4v2H4V6h4l1-2Z"/></svg>';
+      del.addEventListener('click', function () {
+        if (!confirm('تمسح الستوري ده؟')) return;
+        api('/admin/stories/' + story.id, { method: 'DELETE' })
+          .then(loadStories)
+          .catch(function (err) { storyMsg(storyError(err), 'bad'); });
+      });
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
   function boot() {
     registerServiceWorker();
     setupInstall();
@@ -461,6 +726,13 @@
 
     var refresh = $('#refreshThreads');
     if (refresh) refresh.addEventListener('click', loadThreads);
+
+    var storyFile = $('#storyFile');
+    if (storyFile) storyFile.addEventListener('change', function () { pickStories(storyFile.files); });
+    var storyPublish = $('#storyPublish');
+    if (storyPublish) storyPublish.addEventListener('click', publishStory);
+    var storyRefresh = $('#stRefresh');
+    if (storyRefresh) storyRefresh.addEventListener('click', loadStories);
 
     var replyForm = $('#replyForm');
     if (replyForm) replyForm.addEventListener('submit', function (e) {

@@ -32,6 +32,15 @@ const SESSION_DAYS = 30;
 const PBKDF2_ITER = 10000;
 const BOOKING_STATUS = ['new', 'confirmed', 'done', 'cancelled'];
 
+const STORY_TTL_MS = 24 * 60 * 60 * 1000;
+const STORY_KV_TTL = 86400;
+const STORY_PHOTO_MAX = 5 * 1024 * 1024;
+const STORY_VIDEO_MAX = 20 * 1024 * 1024;
+const STORY_VIDEO_SECONDS = 30;
+const STORY_MAX_ITEMS = 5;
+const STORY_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const STORY_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
+
 
 const enc = new TextEncoder();
 
@@ -163,6 +172,129 @@ async function getContent(ctx) {
 }
 
 
+function storyExpiry() {
+  return new Date(Date.now() + STORY_TTL_MS).toISOString();
+}
+
+async function purgeStories(env, now) {
+  const due = await env.DB.prepare('SELECT COUNT(*) AS n FROM stories WHERE expires_at <= ?').bind(now).first();
+  if (!due || !due.n) return;
+  const expired = await env.DB.prepare(
+    'SELECT i.id AS id FROM story_items i JOIN stories s ON s.id = i.story_id WHERE s.expires_at <= ?'
+  ).bind(now).all();
+  const rows = (expired && expired.results) || [];
+  if (env.STORIES) {
+    for (let i = 0; i < rows.length; i++) {
+      await env.STORIES.delete('story/' + rows[i].id);
+    }
+  }
+  await env.DB.prepare(
+    'DELETE FROM story_items WHERE story_id IN (SELECT id FROM stories WHERE expires_at <= ?)'
+  ).bind(now).run();
+  await env.DB.prepare('DELETE FROM stories WHERE expires_at <= ?').bind(now).run();
+}
+
+async function purgeOrphans(env, now) {
+  const due = await env.DB.prepare(
+    'SELECT COUNT(*) AS n FROM story_items WHERE story_id IS NULL AND expires_at <= ?'
+  ).bind(now).first();
+  if (!due || !due.n) return;
+  const rows = await env.DB.prepare(
+    'SELECT id FROM story_items WHERE story_id IS NULL AND expires_at <= ?'
+  ).bind(now).all();
+  const list = (rows && rows.results) || [];
+  if (env.STORIES) {
+    for (let i = 0; i < list.length; i++) {
+      await env.STORIES.delete('story/' + list[i].id);
+    }
+  }
+  await env.DB.prepare('DELETE FROM story_items WHERE story_id IS NULL AND expires_at <= ?').bind(now).run();
+}
+
+async function storyList(env, now) {
+  const rows = await env.DB.prepare(
+    'SELECT s.id AS story_id, s.caption, s.link, s.views, s.created_at, s.expires_at, ' +
+    '       i.id AS item_id, i.kind, i.duration ' +
+    'FROM stories s LEFT JOIN story_items i ON i.story_id = s.id ' +
+    'WHERE s.expires_at > ? ORDER BY s.created_at DESC, i.position ASC LIMIT 300'
+  ).bind(now).all();
+  const out = [];
+  const index = {};
+  ((rows && rows.results) || []).forEach(function (r) {
+    let story = index[r.story_id];
+    if (!story) {
+      story = {
+        id: r.story_id,
+        caption: r.caption || '',
+        link: r.link || '',
+        views: r.views || 0,
+        created_at: r.created_at,
+        expires_at: r.expires_at,
+        items: []
+      };
+      index[r.story_id] = story;
+      out.push(story);
+    }
+    if (r.item_id) {
+      story.items.push({
+        id: r.item_id,
+        kind: r.kind,
+        duration: r.duration || 0,
+        url: '/api/stories/media/' + r.item_id
+      });
+    }
+  });
+  return out;
+}
+
+async function serveStoryMedia(ctx, itemId) {
+  const { request, env } = ctx;
+  const item = await env.DB.prepare(
+    'SELECT id, content_type, expires_at FROM story_items WHERE id = ?'
+  ).bind(itemId).first();
+  if (!item) return json({ error: 'not_found' }, 404);
+  if (new Date(item.expires_at).getTime() <= Date.now()) return json({ error: 'not_found' }, 404);
+  if (!env.STORIES) {
+    return json({ error: 'kv_not_bound', message: 'KV binding STORIES مش متظبط على مشروع Pages.' }, 503);
+  }
+  const obj = await env.STORIES.getWithMetadata('story/' + item.id, 'arrayBuffer');
+  const buf = obj && obj.value;
+  if (!buf) return json({ error: 'not_found' }, 404);
+
+  const size = buf.byteLength;
+  const headers = {
+    'content-type': item.content_type,
+    'cache-control': 'public, max-age=3600',
+    'accept-ranges': 'bytes'
+  };
+  const range = request.headers.get('Range');
+  if (range) {
+    const m = /^bytes=(\d*)-(\d*)$/.exec(String(range).trim());
+    if (m) {
+      let start = m[1] === '' ? null : parseInt(m[1], 10);
+      let end = m[2] === '' ? null : parseInt(m[2], 10);
+      if (start === null && end !== null) {
+        start = Math.max(0, size - end);
+        end = size - 1;
+      }
+      if (start === null) start = 0;
+      if (end === null || end >= size) end = size - 1;
+      if (start > end || start >= size) {
+        return new Response(null, {
+          status: 416,
+          headers: { 'content-range': 'bytes */' + size, 'accept-ranges': 'bytes' }
+        });
+      }
+      const slice = buf.slice(start, end + 1);
+      headers['content-range'] = 'bytes ' + start + '-' + end + '/' + size;
+      headers['content-length'] = String(slice.byteLength);
+      return new Response(slice, { status: 206, headers });
+    }
+  }
+  headers['content-length'] = String(size);
+  return new Response(buf, { status: 200, headers });
+}
+
 export async function onRequest(ctx) {
   const { request, env } = ctx;
   const url = new URL(request.url);
@@ -198,6 +330,29 @@ export async function onRequest(ctx) {
     }
 
     
+    if (path === 'stories' && method === 'GET') {
+      const now = iso();
+      await purgeStories(env, now);
+      await purgeOrphans(env, now);
+      return json({ ok: true, stories: await storyList(env, now) });
+    }
+
+    if (path === 'stories/view' && method === 'POST') {
+      const body = await readJson(request);
+      if (!body) return bad('bad_body');
+      const id = str(body.id, 40);
+      if (!id) return bad('id_required');
+      await env.DB.prepare('UPDATE stories SET views = views + 1 WHERE id = ? AND expires_at > ?')
+        .bind(id, iso()).run();
+      return json({ ok: true });
+    }
+
+    let sm = path.match(/^stories\/media\/([A-Za-z0-9]+)$/);
+    if (sm) {
+      if (method !== 'GET' && method !== 'HEAD') return bad('method_not_allowed', 405);
+      return await serveStoryMedia(ctx, sm[1]);
+    }
+
     if (path === 'bookings' && method === 'POST') {
       const ip = clientIp(request);
       if (await tooMany(ctx, 'book:' + ip, 60, 12)) return bad('too_many', 429);
@@ -213,7 +368,7 @@ export async function onRequest(ctx) {
         'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
       ).bind(
         name, phone,
-        str(body.date, 20), str(body.people, 6), str(body.service, 60), str(body.notes, 2000),
+        str(body.date, 20), str(body.people, 6), str(body.service, 300), str(body.notes, 2000),
         'new', now, now
       ).run();
       await noteAttempt(ctx, 'book:' + ip);
@@ -362,6 +517,88 @@ export async function onRequest(ctx) {
     
     if (path.indexOf('admin/') === 0) {
       if (!(await sessionRow(ctx))) return unauthorized();
+
+      if (path === 'admin/stories' && method === 'GET') {
+        const now = iso();
+        await purgeStories(env, now);
+        await purgeOrphans(env, now);
+        return json({ ok: true, stories: await storyList(env, now) });
+      }
+
+      if (path === 'admin/stories' && method === 'POST') {
+        const body = await readJson(request);
+        if (!body) return bad('bad_body');
+        const ids = Array.isArray(body.items) ? body.items.slice(0, STORY_MAX_ITEMS) : [];
+        if (!ids.length) return bad('items_required');
+        const clean = [];
+        for (let i = 0; i < ids.length; i++) {
+          const id = str(ids[i], 40);
+          if (/^[A-Za-z0-9]+$/.test(id)) clean.push(id);
+        }
+        if (!clean.length) return bad('items_required');
+        const storyId = randomHex(12);
+        const now = iso();
+        const expires = storyExpiry();
+        let position = 0;
+        for (let i = 0; i < clean.length; i++) {
+          const row = await env.DB.prepare(
+            'SELECT id FROM story_items WHERE id = ? AND story_id IS NULL'
+          ).bind(clean[i]).first();
+          if (!row) continue;
+          await env.DB.prepare(
+            'UPDATE story_items SET story_id = ?, position = ?, created_at = ?, expires_at = ? WHERE id = ?'
+          ).bind(storyId, position, now, expires, clean[i]).run();
+          position += 1;
+        }
+        if (!position) return bad('items_invalid');
+        await env.DB.prepare(
+          'INSERT INTO stories (id, caption, link, views, created_at, expires_at) VALUES (?, ?, ?, 0, ?, ?)'
+        ).bind(storyId, str(body.caption, 300), str(body.link, 400), now, expires).run();
+        return json({ ok: true, id: storyId });
+      }
+
+      if (path === 'admin/stories/media' && method === 'POST') {
+        if (!env.STORIES) {
+          return json({ error: 'kv_not_bound', message: 'KV binding STORIES مش متظبط على مشروع Pages.' }, 503);
+        }
+        const kind = str(request.headers.get('X-Story-Kind'), 10);
+        const type = str(request.headers.get('Content-Type'), 80).split(';')[0].trim().toLowerCase();
+        const duration = parseFloat(request.headers.get('X-Story-Duration') || '0') || 0;
+        if (kind !== 'photo' && kind !== 'video') return bad('kind_invalid');
+        if (kind === 'photo' && STORY_PHOTO_TYPES.indexOf(type) < 0) return bad('type_invalid', 415);
+        if (kind === 'video' && STORY_VIDEO_TYPES.indexOf(type) < 0) return bad('type_invalid', 415);
+        if (kind === 'video' && (duration <= 0 || duration > STORY_VIDEO_SECONDS + 1)) return bad('duration_invalid');
+        const buf = await request.arrayBuffer();
+        const size = buf.byteLength;
+        if (!size) return bad('empty');
+        if (kind === 'photo' && size > STORY_PHOTO_MAX) return bad('too_large', 413);
+        if (kind === 'video' && size > STORY_VIDEO_MAX) return bad('too_large', 413);
+        const id = randomHex(12);
+        await env.STORIES.put('story/' + id, buf, {
+          metadata: { contentType: type, kind: kind },
+          expirationTtl: STORY_KV_TTL
+        });
+        await env.DB.prepare(
+          'INSERT INTO story_items (id, story_id, kind, content_type, size, duration, position, created_at, expires_at) ' +
+          'VALUES (?, NULL, ?, ?, ?, ?, 0, ?, ?)'
+        ).bind(id, kind, type, size, duration, iso(), storyExpiry()).run();
+        return json({ ok: true, id: id });
+      }
+
+      const storyMatch = path.match(/^admin\/stories\/([A-Za-z0-9]+)$/);
+      if (storyMatch && storyMatch[1] !== 'media' && method === 'DELETE') {
+        const id = storyMatch[1];
+        const rows = await env.DB.prepare('SELECT id FROM story_items WHERE story_id = ?').bind(id).all();
+        const list = (rows && rows.results) || [];
+        if (env.STORIES) {
+          for (let i = 0; i < list.length; i++) {
+            await env.STORIES.delete('story/' + list[i].id);
+          }
+        }
+        await env.DB.prepare('DELETE FROM story_items WHERE story_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM stories WHERE id = ?').bind(id).run();
+        return json({ ok: true });
+      }
 
       if (path === 'admin/summary' && method === 'GET') {
         const counts = await env.DB.prepare(

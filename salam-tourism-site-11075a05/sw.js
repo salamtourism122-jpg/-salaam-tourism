@@ -2,7 +2,7 @@
 
 
 
-var CACHE = 'salam-v3';
+var CACHE = 'salam-v4';
 var CORE = [
   './',
   './index.html',

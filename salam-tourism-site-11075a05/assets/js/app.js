@@ -507,6 +507,13 @@
     var dateInput = form.querySelector('input[name="date"]');
     if (dateInput) dateInput.min = new Date().toISOString().slice(0, 10);
 
+    $$('.sk-chip', form).forEach(function (chip) {
+      var box = chip.querySelector('input');
+      if (!box) return;
+      chip.classList.toggle('is-on', box.checked);
+      box.addEventListener('change', function () { chip.classList.toggle('is-on', box.checked); });
+    });
+
     function setMsg(text, kind) {
       if (!msg) return;
       msg.textContent = text;
@@ -520,11 +527,12 @@
         phone: (form.phone.value || '').trim(),
         date: (form.date.value || '').trim(),
         people: (form.people.value || '').trim(),
-        service: (form.service.value || '').trim(),
+        service: $$('input[name="service"]:checked', form).map(function (n) { return n.value; }).join(' · '),
         notes: (form.notes.value || '').trim()
       };
       if (data.name.length < 2) return setMsg('اكتب اسمك الأول.', 'bad');
       if (data.phone.replace(/\D/g, '').length < 8) return setMsg('اكتب رقم موبايل صحيح.', 'bad');
+      if (!data.service) return setMsg('اختار خدمة واحدة على الأقل.', 'bad');
 
       submit.disabled = true;
       setMsg('بنبعت الحجز...');
@@ -683,10 +691,284 @@
   }
 
   
+  var STORY_PHOTO_MS = 5000;
+  var STORY_SEEN_KEY = 'salam_stories_seen';
+  var stories = [];
+  var storyChips = [];
+  var viewer = { open: false, s: 0, i: 0, raf: 0, started: 0, duration: STORY_PHOTO_MS, video: null, advancing: false };
+
+  function toArabic(n) {
+    return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; });
+  }
+  function timeAgo(value) {
+    if (!value) return '';
+    var t = new Date(value).getTime();
+    if (!t) return '';
+    var m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'دلوقتي';
+    if (m < 60) return m === 1 ? 'من دقيقة' : 'من ' + toArabic(m) + ' دقيقة';
+    var h = Math.round(m / 60);
+    if (h < 24) return h === 1 ? 'من ساعة' : (h === 2 ? 'من ساعتين' : 'من ' + toArabic(h) + ' ساعات');
+    var d = Math.round(h / 24);
+    return d === 1 ? 'من يوم' : (d === 2 ? 'من يومين' : 'من ' + toArabic(d) + ' أيام');
+  }
+  function seenMap() {
+    try { return JSON.parse(localStorage.getItem(STORY_SEEN_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function markSeen(id) {
+    var m = seenMap();
+    m[id] = 1;
+    try { localStorage.setItem(STORY_SEEN_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function storyLabel(story) {
+    var t = String(story.caption || '').split('\n')[0].trim();
+    if (!t) return 'ستوري';
+    return t.length > 16 ? t.slice(0, 16) + '…' : t;
+  }
+  function storyThumb(story) {
+    var first = story.items && story.items[0];
+    if (!first) return null;
+    if (first.kind === 'video') {
+      var v = document.createElement('video');
+      v.src = first.url + '#t=0.5';
+      v.muted = true;
+      v.preload = 'metadata';
+      v.setAttribute('playsinline', '');
+      v.setAttribute('muted', '');
+      v.addEventListener('loadedmetadata', function () { try { v.currentTime = 0.1; } catch (e) {} });
+      return v;
+    }
+    var img = document.createElement('img');
+    img.src = first.url;
+    img.alt = '';
+    img.loading = 'lazy';
+    return img;
+  }
+  function renderStoriesRow() {
+    var bar = $('#storiesBar');
+    var track = $('#storiesTrack');
+    if (!bar || !track) return;
+    track.innerHTML = '';
+    storyChips = [];
+    if (!stories.length) { bar.hidden = true; return; }
+    var seen = seenMap();
+    stories.forEach(function (story, i) {
+      var btn = el('button', 'story-chip');
+      btn.type = 'button';
+      var ring = el('span', 'story-ring' + (seen[story.id] ? ' is-seen' : ''));
+      var thumb = storyThumb(story);
+      if (thumb) ring.appendChild(thumb);
+      btn.appendChild(ring);
+      btn.appendChild(el('span', 'story-label', storyLabel(story)));
+      btn.addEventListener('click', function () { openStory(i); });
+      storyChips.push(ring);
+      track.appendChild(btn);
+    });
+    bar.hidden = false;
+  }
+  function loadStories() {
+    return api('/stories')
+      .then(function (data) {
+        stories = (data && data.stories) || [];
+        renderStoriesRow();
+      })
+      .catch(function () {});
+  }
+
+  function buildBars(story, active) {
+    var box = $('#svBars');
+    if (!box) return;
+    box.innerHTML = '';
+    story.items.forEach(function (item, i) {
+      var slot = document.createElement('i');
+      var fill = document.createElement('b');
+      fill.style.width = i < active ? '100%' : '0%';
+      slot.appendChild(fill);
+      box.appendChild(slot);
+    });
+  }
+  function barFill(i) {
+    var box = $('#svBars');
+    var slot = box && box.children[i];
+    return slot ? slot.firstChild : null;
+  }
+  function stopTimer() {
+    if (viewer.raf) { cancelAnimationFrame(viewer.raf); viewer.raf = 0; }
+  }
+  function startTimer() {
+    stopTimer();
+    viewer.started = Date.now();
+    var fill = barFill(viewer.i);
+    function tick() {
+      if (!viewer.open) return;
+      var pct = Math.min(1, (Date.now() - viewer.started) / viewer.duration);
+      if (fill) fill.style.width = (pct * 100) + '%';
+      if (pct >= 1) { nextItem(); return; }
+      viewer.raf = requestAnimationFrame(tick);
+    }
+    viewer.raf = requestAnimationFrame(tick);
+  }
+
+  function showItem() {
+    var story = stories[viewer.s];
+    if (!story || !story.items[viewer.i]) return closeStory();
+    var item = story.items[viewer.i];
+    var stage = $('#svStage');
+    if (!stage) return;
+    stopTimer();
+    if (viewer.video) { try { viewer.video.pause(); } catch (e) {} viewer.video = null; }
+    stage.innerHTML = '';
+    viewer.advancing = false;
+
+    buildBars(story, viewer.i);
+    var time = $('#svTime');
+    if (time) time.textContent = timeAgo(story.created_at);
+
+    var cap = $('#svCaption');
+    if (cap) { cap.textContent = story.caption || ''; cap.hidden = !story.caption; }
+
+    var meta = $('#svMeta');
+    if (meta) {
+      meta.innerHTML = '';
+      var photos = 0;
+      story.items.forEach(function (it) { if (it.kind !== 'video') photos += 1; });
+      var videos = story.items.length - photos;
+      var kindText;
+      if (!videos) kindText = photos === 1 ? 'صورة' : toArabic(photos) + ' صور';
+      else if (!photos) kindText = videos === 1 ? 'فيديو' : toArabic(videos) + ' فيديو';
+      else kindText = toArabic(story.items.length) + ' مقاطع';
+      meta.appendChild(el('span', null, toArabic(story.views) + ' مشاهدة'));
+      meta.appendChild(el('span', null, '·'));
+      meta.appendChild(el('span', null, kindText));
+    }
+
+    var cta = $('#svCta');
+    if (cta) {
+      if (story.link) {
+        var href = String(story.link).trim();
+        if (!/^https?:\/\//i.test(href)) href = 'https://' + href;
+        cta.href = href;
+        cta.hidden = false;
+      } else {
+        cta.hidden = true;
+        cta.removeAttribute('href');
+      }
+    }
+
+    if (item.kind === 'video') {
+      var video = document.createElement('video');
+      video.className = 'sv-media';
+      video.src = item.url;
+      video.preload = 'auto';
+      video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', '');
+      video.addEventListener('loadedmetadata', function () {
+        if (video.duration && isFinite(video.duration)) viewer.duration = Math.max(1000, video.duration * 1000);
+      });
+      video.addEventListener('timeupdate', function () {
+        var fill = barFill(viewer.i);
+        if (fill && viewer.duration) fill.style.width = Math.min(1, (video.currentTime * 1000) / viewer.duration) * 100 + '%';
+      });
+      video.addEventListener('ended', nextItem);
+      stage.appendChild(video);
+      viewer.video = video;
+      viewer.duration = Math.max(1000, (item.duration || 5) * 1000);
+      var play = video.play();
+      if (play && play.catch) play.catch(function () { video.muted = true; video.play().catch(function () {}); });
+    } else {
+      var img = document.createElement('img');
+      img.className = 'sv-media';
+      img.src = item.url;
+      img.alt = '';
+      stage.appendChild(img);
+      viewer.duration = STORY_PHOTO_MS;
+    }
+    startTimer();
+  }
+
+  function nextItem() {
+    if (!viewer.open || viewer.advancing) return;
+    viewer.advancing = true;
+    var story = stories[viewer.s];
+    if (story && viewer.i + 1 < story.items.length) {
+      viewer.i += 1;
+      showItem();
+      return;
+    }
+    if (viewer.s + 1 < stories.length) {
+      viewer.s += 1;
+      viewer.i = 0;
+      showItem();
+      return;
+    }
+    closeStory();
+  }
+
+  function prevItem() {
+    if (!viewer.open || viewer.advancing) return;
+    viewer.advancing = true;
+    if (viewer.i > 0) { viewer.i -= 1; showItem(); return; }
+    if (viewer.s > 0) { viewer.s -= 1; viewer.i = 0; showItem(); return; }
+    viewer.i = 0;
+    showItem();
+  }
+
+  function openStory(index) {
+    var box = $('#storyViewer');
+    if (!box || !stories[index]) return;
+    viewer.open = true;
+    viewer.s = index;
+    viewer.i = 0;
+    viewer.advancing = false;
+    box.hidden = false;
+    document.body.style.overflow = 'hidden';
+    var story = stories[index];
+    markSeen(story.id);
+    if (storyChips[index]) storyChips[index].classList.add('is-seen');
+    api('/stories/view', { method: 'POST', body: { id: story.id } }).catch(function () {});
+    showItem();
+  }
+
+  function closeStory() {
+    var box = $('#storyViewer');
+    viewer.open = false;
+    viewer.advancing = false;
+    stopTimer();
+    if (viewer.video) { try { viewer.video.pause(); } catch (e) {} viewer.video = null; }
+    var stage = $('#svStage');
+    if (stage) stage.innerHTML = '';
+    if (box) box.hidden = true;
+    document.body.style.overflow = '';
+  }
+
+  function bootStories() {
+    if (!$('#storiesBar')) return;
+    loadStories();
+
+    var close = $('#svClose');
+    if (close) close.addEventListener('click', closeStory);
+    var prev = $('#svPrev');
+    if (prev) prev.addEventListener('click', function (e) { e.stopPropagation(); prevItem(); });
+    var next = $('#svNext');
+    if (next) next.addEventListener('click', function (e) { e.stopPropagation(); nextItem(); });
+    document.addEventListener('keydown', function (e) {
+      if (!viewer.open) return;
+      if (e.key === 'Escape') closeStory();
+      if (e.key === 'ArrowLeft') nextItem();
+      if (e.key === 'ArrowRight') prevItem();
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!viewer.open) return;
+      if (document.hidden) stopTimer();
+      else if (viewer.raf === 0) startTimer();
+    });
+  }
+
   function boot() {
     bootPage();
     bootBooking();
     bootChat();
+    bootStories();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

@@ -99,6 +99,10 @@
   </div>
 </header>
 
+<section class="stories-bar" id="storiesBar" aria-label="ستوري سلام" hidden>
+  <div class="stories-track" id="storiesTrack"></div>
+</section>
+
 <main>
 
   <section class="hero">
@@ -390,17 +394,18 @@
           <input name="people" type="number" min="1" max="60" value="2">
         </label>
       </div>
-      <label class="sk-field">الخدمة
-        <select name="service">
-          <option>سائق خاص ومرشد</option>
-          <option>تنقلات داخل القاهرة</option>
-          <option>رحلة خارج القاهرة</option>
-          <option>حجز فندق</option>
-          <option>شقة أو فيلا</option>
-          <option>تأشيرات ومواصلات</option>
-          <option>حاجة تانية</option>
-        </select>
-      </label>
+      <fieldset class="sk-field sk-services">
+        <legend>الخدمة (اختار واحدة أو أكتر)</legend>
+        <div class="sk-chips" id="bkServices">
+          <label class="sk-chip"><input type="checkbox" name="service" value="سائق خاص ومرشد"><span>سائق خاص ومرشد</span></label>
+          <label class="sk-chip"><input type="checkbox" name="service" value="تنقلات داخل القاهرة"><span>تنقلات داخل القاهرة</span></label>
+          <label class="sk-chip"><input type="checkbox" name="service" value="رحلة خارج القاهرة"><span>رحلة خارج القاهرة</span></label>
+          <label class="sk-chip"><input type="checkbox" name="service" value="حجز فندق"><span>حجز فندق</span></label>
+          <label class="sk-chip"><input type="checkbox" name="service" value="شقة أو فيلا"><span>شقة أو فيلا</span></label>
+          <label class="sk-chip"><input type="checkbox" name="service" value="تأشيرات ومواصلات"><span>تأشيرات ومواصلات</span></label>
+          <label class="sk-chip"><input type="checkbox" name="service" value="حاجة تانية"><span>حاجة تانية</span></label>
+        </div>
+      </fieldset>
       <label class="sk-field">ملاحظات
         <textarea name="notes" rows="3" maxlength="1000" placeholder="مطار، عدد الأيام، أي تفاصيل تفيدنا"></textarea>
       </label>
@@ -440,6 +445,29 @@
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 3.4 21 12 3.4 20.6 5 13l9-1-9-1L3.4 3.4Z"/></svg>
     </button>
   </form>
+</div>
+
+<div class="sv" id="storyViewer" role="dialog" aria-modal="true" aria-label="الستوري" hidden>
+  <div class="sv-stage" id="svStage"></div>
+  <div class="sv-shade" aria-hidden="true"></div>
+  <div class="sv-top">
+    <div class="sv-bars" id="svBars"></div>
+    <div class="sv-head">
+      <span class="sv-av" aria-hidden="true">س</span>
+      <span class="sv-who"><b>سلام للسياحة</b><span id="svTime"></span></span>
+      <button class="sv-close" id="svClose" type="button" aria-label="إغلاق">&times;</button>
+    </div>
+  </div>
+  <div class="sv-bottom">
+    <p class="sv-caption" id="svCaption"></p>
+    <div class="sv-meta" id="svMeta"></div>
+    <a class="sv-cta" id="svCta" href="#" target="_blank" rel="noopener" hidden>
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 2.5a1 1 0 0 1 1 1V4h8v-.5a1 1 0 1 1 2 0V4h1.5A2.5 2.5 0 0 1 22 6.5v13A2.5 2.5 0 0 1 19.5 22h-15A2.5 2.5 0 0 1 2 19.5v-13A2.5 2.5 0 0 1 4.5 4H6v-.5a1 1 0 0 1 1-1Z"/></svg>
+      <span>احجز الرحلة دي</span>
+    </a>
+  </div>
+  <button class="sv-tap sv-prev" id="svPrev" type="button" aria-label="السابق"></button>
+  <button class="sv-tap sv-next" id="svNext" type="button" aria-label="التالي"></button>
 </div>
 
 <script src="assets/js/app.js" defer></script>
