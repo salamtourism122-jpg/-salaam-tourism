@@ -9,6 +9,11 @@
 <meta property="og:description" content="تنقلات داخل وخارج القاهرة. سائق خاص ومرشد، سيارات حديثة، وحجز مسبق ومرن في أي وقت.">
 <meta property="og:image" content="assets/img/hero.jpg">
 <meta name="theme-color" content="#0a0a0b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="سلام للسياحة">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preload" href="assets/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <script>if(location.search.indexOf("static")>-1){document.documentElement.classList.add("static");}</script>
 <link rel="stylesheet" href="assets/css/styles.css">
@@ -155,6 +160,10 @@
           <p data-bind="contact_section.intro">كلّمنا على واتساب أو اتصل بينا، ونرتّب لك الرحلة من أول مكالمة.</p>
           <div class="contact-cta">
             <a class="btn btn-yellow" href="https://wa.me/201125263770" data-link="wa" target="_blank" rel="noopener"><span data-bind="contact_section.cta">احجز واتساب</span></a>
+            <a class="btn btn-ghost" href="https://www.snapchat.com/add/khldhmdslm2021?share_id=z25xMqsO6-s&amp;locale=ar-EG" target="_blank" rel="noopener" aria-label="سناب شات">
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2.8c-3.4 0-5.8 2.4-5.8 5.8v1.9l-1.3.5c-.5.2-.8.6-.7 1 .1.4.5.7 1.1.9l1.1.4-.4.9c-.4.9-1 1.6-1.9 1.9-.4.1-.6.5-.5.9.1.5.9.9 1.8 1.2.3.1.5.3.6.6.1.3.3.5.6.7.4.2.9.1 1.4-.1.5-.2 1.1-.3 1.7-.1.7.2 1.3.5 1.9.8.3.2.6.2.9 0 .6-.3 1.2-.6 1.9-.8.6-.2 1.2-.1 1.7.1.5.2 1 .3 1.4.1.3-.2.5-.4.6-.7.1-.3.3-.5.6-.6.9-.3 1.7-.7 1.8-1.2.1-.4-.1-.8-.5-.9-.9-.3-1.5-1-1.9-1.9l-.4-.9 1.1-.4c.6-.2 1-.5 1.1-.9.1-.4-.2-.8-.7-1l-1.3-.5V8.6c0-3.4-2.4-5.8-5.8-5.8Zm-1.9 5.5a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Zm3.8 0a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Z"/></svg>
+              <span>سناب شات</span>
+            </a>
             <a class="btn btn-ghost" href="tel:+201125263770" data-link="tel"><span dir="ltr" data-bind="contact.phone_display">011 2526 3770</span></a>
           </div>
         </div>
@@ -198,5 +207,10 @@
 
 <script src="assets/js/content.js"></script>
 <script src="assets/js/main.js"></script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
 </body>
 </html>
