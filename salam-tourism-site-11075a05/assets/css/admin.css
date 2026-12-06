@@ -213,3 +213,21 @@ main{max-width:1120px;margin:0 auto;padding:18px 18px 60px}
 .story-item .si-cap{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .story-item .si-meta{font-size:10.5px;color:var(--muted)}
 .story-item .si-del{margin-inline-start:auto;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--bad);cursor:pointer;display:grid;place-items:center;flex-shrink:0}
+
+
+.trim-modal{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:14px;background:rgba(4,4,5,.82)}
+.trim-modal[hidden]{display:none}
+.trim-card{width:100%;max-width:460px;max-height:94vh;overflow:auto;background:var(--panel);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:18px 16px 16px}
+.trim-card h2{margin:0 0 6px;font-size:18px;font-weight:800}
+.trim-lead{margin:0 0 12px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.trim-stage{background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.trim-stage video{display:block;width:100%;max-height:42vh;object-fit:contain;background:#000}
+.trim-bar{position:relative;height:46px;margin-top:12px;background:#101013;border:1px solid var(--line);border-radius:12px;direction:ltr;touch-action:none;cursor:pointer;overflow:hidden}
+.trim-window{position:absolute;top:0;bottom:0;left:0;width:60%;background:rgba(255,196,0,.16);border:1.5px solid var(--yellow);border-radius:11px;box-sizing:border-box;cursor:grab;touch-action:none}
+.trim-window::after{content:"";position:absolute;inset-inline:50%;top:8px;bottom:8px;width:2px;margin-inline-start:-1px;background:rgba(255,196,0,.5);border-radius:2px}
+.trim-window:active{cursor:grabbing}
+.trim-times{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;font-weight:800;color:#fff;direction:ltr}
+.trim-dash{color:var(--muted)}
+.trim-total{margin-inline-start:auto;color:var(--muted);font-weight:700;font-size:11px}
+.trim-actions{display:flex;gap:8px;margin-top:14px}
+.trim-actions .btn{flex:1}

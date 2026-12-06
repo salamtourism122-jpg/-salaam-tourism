@@ -128,7 +128,7 @@
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v6.6l2.3-2.3a1 1 0 0 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 1.4-1.4L11 10.6V4a1 1 0 0 1 1-1ZM4.5 15a1 1 0 0 1 1 1v2.5h13V16a1 1 0 1 1 2 0v3a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19v-3a1 1 0 0 1 1-1Z"/></svg>
           </span>
           <b>ارفع صورة أو فيديو</b>
-          <span>صورة لحد 5 ميجا · فيديو لحد 30 ثانية و20 ميجا · مقاس 1080×1920</span>
+          <span>صورة لحد 5 ميجا · فيديو لحد 25 ميجا · الأطول من 60 ثانية بتختار منه الجزء اللي ينزل</span>
           <input type="file" id="storyFile" accept="image/*,video/*" multiple hidden>
         </label>
         <div class="story-picked" id="storyPicked" hidden></div>
@@ -183,6 +183,30 @@
       </div>
     </section>
   </main>
+</div>
+
+<div class="trim-modal" id="trimModal" hidden>
+  <div class="trim-card" role="dialog" aria-modal="true" aria-label="اقتطاع الفيديو">
+    <h2>الفيديو أطول من ٦٠ ثانية</h2>
+    <p class="trim-lead">حرّك المربع الأصفر واختار الـ٦٠ ثانية اللي تنزل. الباقي مش هيترفع.</p>
+    <div class="trim-stage"><video id="trimVideo" playsinline preload="metadata"></video></div>
+    <div class="trim-bar" id="trimBar">
+      <div class="trim-window" id="trimWindow"></div>
+    </div>
+    <div class="trim-times">
+      <span id="trimStart">0:00</span>
+      <span class="trim-dash">←</span>
+      <span id="trimEnd">1:00</span>
+      <span class="trim-total" id="trimTotal"></span>
+    </div>
+    <div class="trim-actions">
+      <button class="btn btn-ghost btn-sm" id="trimPlay" type="button">معاينة المقطع</button>
+      <button class="btn btn-ghost btn-sm" id="trimCancel" type="button">إلغاء</button>
+      <button class="btn btn-yellow btn-sm" id="trimOk" type="button">اقتطع وكمّل</button>
+    </div>
+    <div class="story-bar" id="trimProg" hidden><i></i></div>
+    <p class="msg" id="trimMsg"></p>
+  </div>
 </div>
 
 <div class="install-toast" id="installToast" role="status" aria-live="polite" hidden>
